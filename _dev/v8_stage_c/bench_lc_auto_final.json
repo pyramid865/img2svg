@@ -1,0 +1,54 @@
+{
+  "ours": {
+    "file": "lc_auto_final_line.svg",
+    "size_mb": 5.08,
+    "viewbox": "0 0 2600 1462",
+    "paths": 9966,
+    "solid_fills": 9918,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 48,
+    "unique_fills": 188,
+    "unique_strokes": 48,
+    "tiny_paths": 0,
+    "cmd_counts": {
+      "M": 11424,
+      "A": 9947,
+      "Q": 2363,
+      "L": 1753,
+      "C": 110663,
+      "Z": 10060
+    },
+    "cmd_summary": {
+      "line": 23237,
+      "curve": 113026,
+      "arc": 9947
+    }
+  },
+  "ref": {
+    "file": "ref.svg",
+    "size_mb": 21.67,
+    "viewbox": "0 0 5760 3240",
+    "paths": 14020,
+    "solid_fills": 7010,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 7010,
+    "unique_fills": 143,
+    "unique_strokes": 143,
+    "tiny_paths": 180,
+    "cmd_counts": {
+      "M": 17424,
+      "Q": 103538,
+      "A": 86092,
+      "L": 65914,
+      "C": 20580,
+      "Z": 17424
+    },
+    "cmd_summary": {
+      "line": 100762,
+      "curve": 124118,
+      "arc": 86092
+    }
+  }
+}

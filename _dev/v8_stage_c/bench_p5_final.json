@@ -1,0 +1,54 @@
+{
+  "ours": {
+    "file": "p5_refit_line.svg",
+    "size_mb": 1.43,
+    "viewbox": "0 0 2600 1713",
+    "paths": 2104,
+    "solid_fills": 2056,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 48,
+    "unique_fills": 100,
+    "unique_strokes": 48,
+    "tiny_paths": 0,
+    "cmd_counts": {
+      "M": 4262,
+      "A": 11283,
+      "Q": 2314,
+      "L": 2398,
+      "Z": 2243,
+      "C": 3
+    },
+    "cmd_summary": {
+      "line": 8903,
+      "curve": 2317,
+      "arc": 11283
+    }
+  },
+  "ref": {
+    "file": "p5-ref.svg",
+    "size_mb": 5.17,
+    "viewbox": "0.00 0.00 2184.00 1439.00",
+    "paths": 9426,
+    "solid_fills": 3001,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 6425,
+    "unique_fills": 108,
+    "unique_strokes": 1210,
+    "tiny_paths": 2111,
+    "cmd_counts": {
+      "M": 10997,
+      "Q": 50172,
+      "C": 11130,
+      "A": 50352,
+      "L": 28394,
+      "Z": 4572
+    },
+    "cmd_summary": {
+      "line": 43963,
+      "curve": 61302,
+      "arc": 50352
+    }
+  }
+}

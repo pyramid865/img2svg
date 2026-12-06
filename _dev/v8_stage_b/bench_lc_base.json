@@ -1,0 +1,51 @@
+{
+  "ours": {
+    "file": "lc_base.svg",
+    "size_mb": 6.42,
+    "viewbox": "0 0 2600 1462",
+    "paths": 11181,
+    "solid_fills": 11181,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 0,
+    "unique_fills": 202,
+    "unique_strokes": 0,
+    "tiny_paths": 0,
+    "cmd_counts": {
+      "M": 11334,
+      "C": 197209,
+      "Z": 11334
+    },
+    "cmd_summary": {
+      "line": 22668,
+      "curve": 197209,
+      "arc": 0
+    }
+  },
+  "ref": {
+    "file": "ref.svg",
+    "size_mb": 21.67,
+    "viewbox": "0 0 5760 3240",
+    "paths": 14020,
+    "solid_fills": 7010,
+    "outlined_fills": 0,
+    "gap_seams": 0,
+    "color_lines": 7010,
+    "unique_fills": 143,
+    "unique_strokes": 143,
+    "tiny_paths": 180,
+    "cmd_counts": {
+      "M": 17424,
+      "Q": 103538,
+      "A": 86092,
+      "L": 65914,
+      "C": 20580,
+      "Z": 17424
+    },
+    "cmd_summary": {
+      "line": 100762,
+      "curve": 124118,
+      "arc": 86092
+    }
+  }
+}

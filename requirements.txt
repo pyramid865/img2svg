@@ -1,0 +1,17 @@
+# 图片转 SVG 工具 · 运行依赖
+# 用 Python 3.12（64 位）；其他版本可能有兼容问题。
+# 安装命令：python -m pip install -r requirements.txt
+
+numpy==2.5.5
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+scipy==1.18.1
+onnxruntime==1.31.1
+vtracer==0.6.15
+resvg_py==0.5.0
+tkinterdnd2==0.7.0
+
+# 说明：
+# - tkinter（界面）是 Python 自带，不用单独装；但个别精简版 Python 会缺，缺的话重装官方版即可。
+# - 下面这些只在「打包成 exe」时才需要，运行源码不用装：
+#   pyinstaller==6.22.3 / pyinstaller-hooks-contrib==2026.10 / altgraph / pefile / pywin32-ctypes

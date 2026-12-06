@@ -1,0 +1,51 @@
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# ---- 打包产物（含 116MB exe，超过 GitHub 单文件 100MB 上限）----
+build/
+dist/
+*.pkg
+*.pyz
+*.toc
+/图片转SVG.exe
+
+# ---- 11/04 的旧版完整副本（247MB，与根目录当前源码重复）----
+/img2svg/
+
+# ---- 运行期与临时文件 ----
+*.log
+*.tmp
+*.bak
+
+# ---- 实验产物（几十~几百 MB，只留本地，不进 Git 基线）----
+/_dev/**/*.svg
+/_dev/**/*.png
+/_dev/**/*.jpg
+/_dev/**/*.jpeg
+/_dev/**/*.webp
+/_dev/**/*.zip
+/_dev/**/edge_*/
+/_dev/**/e_*/
+/_dev/_imtvec_real_run/
+/_dev_cli_test_v7174/
+/_imtvec_online/
+/_imtvec_v1.1.0/
+
+# ---- QQ 配对数据与超大实验数组（隐私/体积，禁止外发）----
+QQ_*.json
+QQ_*.npz
+*_img.npy
+SEG_probs.npy
+copy_qq_pairs.py
+find_qq_pairs*.py
+match_qq_visual*.py
+
+# ---- GPL 授权的第三方描图器：仅本地实验对照，不进版本库 ----
+/potrace.exe
