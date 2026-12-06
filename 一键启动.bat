@@ -39,16 +39,31 @@ if not exist ".venv" (
 REM --- 第 3 步：装依赖（第一次要联网下载，之后就不用了）---
 echo.
 echo [2/3] 正在检查并安装依赖（第一次需要联网，可能要几分钟）...
-".venv\Scripts\python.exe" -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 (
     echo.
-    echo [!] 依赖安装失败。常见原因：没联网、或网络连不上镜像站。
-    echo     可以试试换成官方源，把上面命令里的 -i 及其后面那一串删掉再运行。
+    echo [!] 官方源装不上，试试国内镜像源...
+    ".venv\Scripts\python.exe" -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+    if errorlevel 1 (
+        echo [!] 依赖安装失败。请检查网络连接后重新双击本文件。
+        pause
+        exit /b 1
+    )
+)
+
+REM --- 第 4 步：检查界面引擎（tkinter）---
+".venv\Scripts\python.exe" -c "import tkinter" >nul 2>nul
+if errorlevel 1 (
+    echo.
+    echo [!] 当前 Python 缺少图形界面组件 tkinter。
+    echo     多半是装了精简版 / 微软商店版 Python。
+    echo     请到 https://www.python.org/downloads/ 下载官方完整版 3.12，
+    echo     安装时勾选 "Add Python to PATH"，装完后重新双击本文件。
     pause
     exit /b 1
 )
 
-REM --- 第 4 步：启动程序 ---
+REM --- 第 5 步：启动程序 ---
 echo.
 echo [3/3] 启动程序...
 echo.
