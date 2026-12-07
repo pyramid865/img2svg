@@ -56,7 +56,8 @@ MODE_LINEFIRST = "linefirst"  # v7.21.0 全新独立引擎（linefirst.py）：�
 MODE_V8 = "v8"                # v8.0.0 重写引擎（v8_engine.py）：干净色板 + 按轮廓分档圆弧 + 彩色笔画，追平嘻嘻宝画质
 MODE_CARD = "card"            # v8.3.0 少色设计稿引擎（card_engine.py）：改用 v9 画质底座（保边平滑→描原图→SVG层合色→边界平滑），五官不丢；老几何路径保留作备用
 MODE_V9 = "v9"                # v8.2.0 画质优先引擎（v9_engine.py）：保边平滑→直接高保真描原图→可选SVG层降色→边界平滑。五官/发丝/红饰全保留，画质对齐嘻嘻宝；anime/照片类 auto 走这里
-APP_VERSION = "v8.7.0"    # 单一版本源：GUI 标题 / 打包文件名都从这里派生，勿在别处写死
+APP_VERSION = "v9.6.0"    # 单一版本源：GUI 标题 / 打包文件名都从这里派生，勿在别处写死
+                          # v9.1.0：动漫图默认开超细节，保住衣服低对比卷云纹（仍在 SVG 层降回 160 色）
                           # v8.4.0 线条修复：v9 底座关掉破坏曲线的边界平滑（治"线粗/下巴多道线"）
                           # v8.3 = CARD 移植 v9 底座；v8.2 = anime/照片走 v9；v8.1 = 自动切换/CARD
 # 构建时开关：auto 默认引擎（打包不同产品线时切换，见 HANDOFF §37）
@@ -75,7 +76,7 @@ COMPACT_BASE_PATHS = True
 #   舍弃细节线  = v7.18.x（AUTO_MAIN_ENGINE = MODE_SILKY），合并小色块 + 边界平滑换顺滑
 # 交付目录 / exe 名 / 源码包名 / 窗口标题都从这里取，改线只改这两个字符串。
 # 注意：BUILD_LINE_TAG 必须是纯字符串字面量，build.ps1 用正则直读它来命名交付文件夹。
-BUILD_LINE_TAG = "核心引擎重写"
+BUILD_LINE_TAG = "边线去雾"
 BUILD_LINE_DESC = "全新引擎：先用AI钉死线稿当墙，再把画面切成小格填色——纹理区自动切成规整小格、皮肤带明暗过渡，对标别人工具的干净平涂。全自动无需设置。v7.24.0 专为 3D 打印叠色优化：输出全部是闭合的实心纯色块（可直接当色片分层打印），去掉切片软件读不了的位图底图和打印无用的细线稿层，色块自动补缝不留白，文件更小出图更快。v7.24.1 修界面：已完成列表鼠标滚轮可上下滚、待转换缩略图放大。v7.24.2：顶部长说明收进「关于」菜单，新增版本信息与更新记录窗口。v7.24.3：关于窗口补全从 v1.0 至今全部 55 条更新记录，可按引擎/模型/算法等类别筛选。v7.25.0：借鉴两个开源项目取长补短，自研「打印体检」——转完自动报告颜色数/碎块/细线占比，打印前就知道好不好打，报告写进SVG右键可看。v7.25.1：修复体检报告写错位置导致SVG打不开的紧急bug（图会消失只剩文字），加写盘前XML自检。v7.26.0：按用户选定方案把颜色档数从160降到56（实测画质几乎不变、颜色数少一大半，打印省料省换色），并把AI真轮廓加粗成2px宽的闭合实心深色带正式并入打印版——找回发丝和五官轮廓，同时修掉加粗后眼睛嘴巴被填成黑块的问题；体检报告会提示多备一卷深色料。v7.27.0：借鉴竞品取长补短自研三项加固——断开的轮廓沿走向自动接上（头发不再断成两截）、斜角相接的色带补成直角保证闭合、小图放大后把颜色锚回原图防肤色发白；体检报告会显示接上几处断线。v7.28.0：按用户反馈精修——深色轮廓带只画AI有把握的真轮廓，背景水印/胸口软阴影上的脏线去掉（线带覆盖3.3%降到1.0%）；色块里的针尖小白点自动消除，头发五官轮廓保留。v7.29.0：线带门槛改成按每张图自动调——先看这张图最清楚的一批线有多清楚，线条淡的图自动放松门槛把轮廓找回来，线条清楚的图仍保持原来的严门槛不勾脏线；体检报告会写明本次用了多少门槛。v7.30.0：修掉旧版把深色短裤整片误改成白色的打底错误；色块边缘加轻度顺滑，减少锯齿碎斑，发丝和文字仍保留。v7.31.0：新增「停止」按钮（点了立刻停，不用等整张转完）；描摹后把近似色吸附回原色板，防止换色时冒出杂色；碎片清理不再无限循环。v7.32.0：大图不再先缩小再放大——改成跟着原图尺寸走（最多2600宽），P5 那类大画幅图的路径数从2010涨到4942，文字和发丝清楚了；大图的打印体检自动跳过以免拖慢。v7.33.0：按图自动选色数——平涂漫画（如P5）保持56档转得快，纹理图（如库洛嘉年华、彩色玻璃窗）自动升到144档，蕾丝、发丝明暗、屏幕光效不再糊成一片；判据只看画面平坦处的颜色花样多少，0.1秒判完。"
 
 # 描摹网格：v7.17.1 1600→2400；v7.17.3 2400→3200（实测两张基准图 RMSE/强边双降；
@@ -207,6 +208,16 @@ class Settings:
     # v8.6.0: 保画质后处理（相邻同色合并 + 少色图删碎块）默认开启。
     # 花卡牌实测 11423→4389 路径、五官/发丝放大看图不伤；复杂图自动跳过删碎块。
     polish: bool = True
+
+    # v8.9.0 超细节档：保住衣服云纹/浅色细条纹等所有低对比细节。
+    # 开=不丢碎点+关双边平滑，代价是路径/文件大很多（立绘约 12 万条/9MB）。
+    # 只作用于 v9 引擎；默认关，普通档够清楚时不必开。
+    ultra_detail: bool = False
+
+    # v9.3.0 轮廓补线：浅色主体贴纯白背景（手臂/腿）时，vtracer 分不出边界、
+    # 整块并进背景。开=用「非白度」信号分割人物主体、把外轮廓以一条细线补回
+    # SVG。默认关；只对这类图手动开，避免给正常图多画一圈线。
+    silhouette: bool = False
 
     # Fields the user EXPLICITLY set (GUI control touched / CLI flag given).
     # MODE_AUTO replaces Settings with a classifier preset, so without this the
@@ -875,6 +886,22 @@ def convert(src: str, dst: str, settings: Settings | None = None,
                      % (info.get("tilefix", 0), info.get("backdrop_fixed", 0)))
     except Exception as _exc:  # noqa: BLE001
         info["postfix_error"] = str(_exc)
+    # v9.3.0 轮廓补线（可选开关，默认关）：浅色主体贴纯白背景时，手臂/腿和背景
+    # 糊成一色，vtracer 分不出那条极淡的边。这里用「非白度」信号分割出人物主体、
+    # 把它的外轮廓以一条细的淡色线补回 SVG。默认关，避免给正常图多画一圈线。
+    _st = (settings or Settings()).normalised()
+    if getattr(_st, "silhouette", False) and os.path.isfile(src) and os.path.isfile(dst):
+        try:
+            import silhouette_edge as _se
+            _sr = _se.add_outline(dst, src, color="#9c7a66", width=2.0, backup=False)
+            if _sr.get("ok"):
+                info["silhouette"] = _sr["points"]
+                info["paths"] = info.get("paths", 0) + 1
+                info["bytes"] = os.path.getsize(dst)
+                if progress:
+                    progress("补轮廓线：%d 个点（补回浅色主体贴白背景的边）" % _sr["points"])
+        except Exception as _e:  # noqa: BLE001
+            info["silhouette_error"] = str(_e)
     return info
 
 
@@ -1044,12 +1071,56 @@ def _convert_impl(src: str, dst: str, settings: Settings | None = None,
         # v8.2.0 画质优先引擎（v9_engine.py）：保边平滑压掉背景噪点 → 直接对
         # 原图高保真描摹（五官/发丝/红饰全保留）→ 可选 SVG 层降色（几何不动，
         # 不发白）→ 边界平滑去像素台阶。实测画质对齐嘻嘻宝，anime/照片类 auto 走这里。
-        step("画质优先引擎 v9（保边平滑 + 高保真描摹 + 边界平滑）…")
+        _ultra_tip = "（超细节档：不抹平、只丢孤立噪点，保住衣服纹理且不带碎斑）" if getattr(s, "ultra_detail", False) else ""
+        step("画质优先引擎 v9（保边平滑 + 高保真描摹 + 边界平滑）" + _ultra_tip + "…")
         import v9_engine as _v9
+        # v9.5.0（2026-12-07）：v9 分支此前把 hd 写死为空、直接描原图，
+        # 用户手动开高清化也无效（"高清化没效果"的根因）。现在真正执行：
+        # photo 档（柔边渐变）默认 hd=True，描摹前先做 anime_hd「先缩再放」
+        # 高清化——不发明新颜色，只抹掉柔边光晕/像素台阶，实测圆弧明显圆润。
+        # anime 档 hd=False 不受影响（线条本来就清楚，不必变慢）。
+        _hd_tag = ""
+        _v9_src = src
+        if getattr(s, "hd", False):
+            try:
+                from enhance import anime_hd as _anime_hd
+                _sc = float(getattr(s, "hd_scale", 2.0) or 2.0)
+                _hd_img = _anime_hd(im.convert("RGB"), scale=_sc,
+                                    grain=0.0, line_gain=0.0)
+                _hd_path = os.path.join(tempfile.gettempdir(),
+                                        "v9_hd_%s.png" % os.getpid())
+                _hd_img.save(_hd_path)
+                _v9_src = _hd_path
+                _hd_tag = ("%.2f" % _sc).rstrip("0").rstrip(".")
+                step("高清化 %s×（保线条，不发明新颜色）…" % _hd_tag)
+            except Exception as _e:
+                step("高清化跳过：%s" % _e)
+                _v9_src = src
+                _hd_tag = ""
         # 实测 160 色与全色放大看几乎无差（五官/红饰/细线全在），但色数从近万降到
         # 160，叠色打印实用得多。用户显式指定 colors 时以用户为准。
         _c = int(s.colors) if "colors" in (s.explicit or ()) and s.colors else 160
-        res = _v9.trace(src, dst, progress=step, colors=_c)
+        # v9.1.0（2026-12-07）超细节档：不再强制取消降色。
+        # 旧逻辑一开超细节就把 _c 设成 None → 全色 5 万色/9MB，叠色打印不现实。
+        # 实测（嘻嘻宝对照图 + 真实原图）证明：filter_speckle=0 把衣服卷云纹
+        # 保住之后，再在 SVG 层降到 160 色，纹理几乎不掉（腰侧边缘密度
+        # 48.2%→47.4%，嘻嘻宝 48.8%），颜色数却压回可打印的 160 色。
+        # 所以超细节档现在照样走 160 色降色，只在用户显式指定 colors 时以用户为准。
+        _ultra = bool(getattr(s, "ultra_detail", False))
+        # v9.6.0（2026-12-07）：高清化后的图不能再做第二遍「保边平滑」。
+        # anime_hd 先缩再放已经把柔边光晕抹掉了；trace 内默认的 presmooth
+        # 再抹一遍 → 头发/蝴蝶结边线发雾（用户实测指出）。实测六方案：
+        # 去掉第二遍平滑后头发锐度 21.24→22.16、蝴蝶结 21.57→23.02，
+        # 且圆弧去光晕效果仍保留（比修复前干净）。非高清档保持原样。
+        _presmooth = not bool(_hd_tag)
+        res = _v9.trace(_v9_src, dst, progress=step, colors=_c,
+                        ultra_detail=_ultra, presmooth=_presmooth)
+        # 高清化临时图在 trace 里会被 presmooth 再存一份，这里清理掉高清临时图
+        if _v9_src != src:
+            try:
+                os.remove(_v9_src)
+            except OSError:
+                pass
         # v8.6.0: 接进 v8.5 研究线的无损后处理——相邻同色路径合并。
         # 只合并文档序相邻、同色的路径（nonzero + transform 烘焙进坐标），
         # 像素差 0.0018，纯文本操作、几何不动，绝对不伤五官。
@@ -1073,7 +1144,7 @@ def _convert_impl(src: str, dst: str, settings: Settings | None = None,
         return dict(src=src, dst=dst, mode=s.mode,
                     grid="%d (v9)" % DEFAULT_GRID,
                     colors=res["colors"], paths=res["paths"],
-                    hd="", bytes=res["bytes"], seconds=res["seconds"],
+                    hd=_hd_tag, bytes=res["bytes"], seconds=res["seconds"],
                     arcs=res.get("arcs", 0),
                     target_colors=res.get("target_colors"))
 
@@ -1830,7 +1901,11 @@ def _apply_linenet(s: "Settings", src: str, dst: str, st: dict,
 
         # 2) CNN 推理 → 线概率热力图（原图尺寸），再 Steger 提线
         heat = _ln.heatmap(_rgb, progress=progress)
-        mask = _ln.steger_lines(heat)
+        # v9.0.0：学生 ch0 混了少量色彩边界，阈值 0.30；竞品 0.12。
+        _ln_high = getattr(_ln, "active_high", lambda: 0.12)()
+        mask = _ln.steger_lines(heat, high=_ln_high)
+        st["linenet_engine"] = ("student" if getattr(_ln, "student_available",
+                                                      lambda: False)() else "competitor")
 
         # 3) L2 色块边界 = ΔE 门控 ∪ 热力图软约束（两者互补，见 heat_gate 注释）
         #    ΔE 单独用会在淡彩图上失效（实测某图只出 203 段，五官全漏），

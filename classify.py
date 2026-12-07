@@ -474,6 +474,8 @@ def classify(arr: np.ndarray) -> dict:
     """Classify a RGB array. Returns dict with category, label, engine, scores."""
     f = _features(arr)
     cat = _pick(f)
+    # v8.8.0 修复见 suggest()：平涂立绘误判在那里用原图分辨率重跑决策树时挡，
+    # 本函数只用于展示分数，不决定 auto 引擎路由。
     support = _support(f, cat)
     scores = _score_for_display(f)
     # bias the displayed scores so the picked category reads as the winner
@@ -512,7 +514,12 @@ def preset_for(category: str, features: dict | None = None) -> "core.Settings":
         # v8.2.0：改走 v9 画质优先引擎。旧的 linefirst 在这类平涂插画上出灰白
         # 杂点、线条发毛（用户实测"太糊"）；v9 保边平滑+直接描原图，五官/细线
         # 全保留，实测对齐嘻嘻宝参考。160 色与全色放大几乎无差，叠色打印实用。
-        return core.Settings(mode=core.MODE_V9, colors=160,
+        # v9.1.0（2026-12-07）：默认开 ultra_detail 保住衣服上的浅灰卷云纹。
+        # 普通档的 filter_speckle=4 会把低对比细纹当碎点丢掉 → 腰侧糊成大灰块
+        # （用户实测"衣服细节全没了"）。超细节档 filter_speckle=0 保住纹理，
+        # core.py 已改成照样降回 160 色，所以颜色数仍可打印。
+        # 代价：转换约 11s→15s、文件约 2MB→10MB；真实原图实测不爆脏点。
+        return core.Settings(mode=core.MODE_V9, colors=160, ultra_detail=True,
                              faithful_hd=False, hd=False).normalised()
     if category == "architecture":
         return core.Settings(mode=core.MODE_LUMINA, colors=128, detail=10,
@@ -520,8 +527,13 @@ def preset_for(category: str, features: dict | None = None) -> "core.Settings":
                              hd=True, hd_scale=2.0).normalised()
     if category == "photo":
         # v8.2.0：与 anime 一致改走 v9 画质优先引擎（保真细节，不糊）。
+        # v9.5.0（2026-12-07）：photo 类（柔边渐变/照片转插画）默认开 1.25× 高清化。
+        #   实测（63058f 蓝色徽章）：不开高清→边缘一圈浅蓝光晕+像素台阶、放大发糊；
+        #   开 2× 光晕虽消失但蝴蝶结/发梢出现双线重影（放大图 e5_蝴蝶结对比.png）；
+        #   1.25× 是平衡点：圆弧光晕明显减少、双线基本不出现（e5_sc1.25_对比.png）。
+        #   anime 档仍不开（线条本来就清楚）。高清化走 anime_hd「先缩再放」不发明新颜色。
         return core.Settings(mode=core.MODE_V9, colors=160,
-                             faithful_hd=False, hd=False).normalised()
+                             faithful_hd=False, hd=True, hd_scale=1.25).normalised()
     if category == "texture":
         return core.Settings(mode=core.MODE_QQ3D, colors=256, profile="detail",
                              edge_smooth="soft", faithful_hd=True,
@@ -542,11 +554,23 @@ def suggest(src) -> dict:
     info["features"]["flat_share"] = cf["flat_share"]
     # 用正确口径重跑决策树（classify 内部那次用的是 256px 粗算值）
     cat = _pick(info["features"])
+    # refine the hairline share at near-native resolution before choosing an engine
+    info["features"]["thin_frac"] = _thin_frac_native(arr)
+    # v8.8.0：平涂赛璐璐立绘被误判成「少色设计稿」，走进 card_engine 先砍 18 色
+    # 再锁暗芯，五官/高光/发丝全被吃掉（用户 2026-12-06 实测）。
+    # 根因：平涂画风渐变本来就少（grad_share 极低），旧判据只看渐变占比就把
+    # 它当成 Logo。实测区分点是「有没有肤色」：立绘 skin≈0.05，纯线条图标/Logo
+    # skin=0.000。（thin_frac 两个口径都区分不了，不能用。）
+    # 必须同时满足低渐变 + 有肤色 + 色多 + 细线不过量，缺一不可，避免误伤真设计稿。
+    if cat == "cel_design":
+        thin = float(info["features"].get("thin_frac", 0.0))
+        if (cf["grad_share"] < 0.17 and thin < 0.42
+                and info["features"].get("skin_ratio", 0.0) > 0.02
+                and int(info["features"].get("n_colors", 0)) > 120):
+            cat = "anime"
     info["category"] = cat
     info["label"] = CATEGORY_LABEL[cat]
     info["engine"] = CATEGORY_ENGINE[cat]
-    # refine the hairline share at near-native resolution before choosing an engine
-    info["features"]["thin_frac"] = _thin_frac_native(arr)
     info["settings"] = preset_for(info["category"], info["features"])
     # keep the displayed engine honest: the preset may override the category's
     # default engine (e.g. anime -> lumina for speed), so sync the label to the

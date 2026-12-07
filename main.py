@@ -23,6 +23,8 @@ def _cli_settings(a, explicit=()) -> "core.Settings":
         detail=a.detail, smooth=a.smooth, gap=a.gap, band=a.band,
         detail_layer=not a.no_detail, optimize=not a.no_opt,
         polish=not a.no_polish,
+        ultra_detail=bool(getattr(a, "ultra_detail", False)),
+        silhouette=bool(getattr(a, "silhouette", False)),
         # 审计 B-21: --hd 0 现在真正关闭 QQ3D 保真超分（引擎看 faithful_hd）。
         hd=(a.hd is not None and a.hd > 0),
         hd_scale=(a.hd if (a.hd is not None and a.hd > 0)
@@ -74,6 +76,16 @@ def _cli(argv: list[str]) -> int:
     p.add_argument("--no-opt", action="store_true", help="不做体积压缩")
     p.add_argument("--no-polish", action="store_true",
                    help="关闭保画质后处理（相邻同色合并+少色图删碎块）。默认开启，可少 60%% 路径")
+    p.add_argument("--ultra-detail", action="store_true",
+                   help="超细节档（v8.9）：保住衣服云纹/浅色细条纹等所有细节；"
+                        "代价是路径和文件大很多（约 12 万条/9MB）。仅 v9/auto 有效")
+    p.add_argument("--silhouette", action="store_true",
+                   help="补轮廓线（v9.3）：浅色手臂/腿贴纯白背景糊成一色时，"
+                        "按非白度分割人物主体、把外轮廓细线补回 SVG。默认关，"
+                        "只对这类图手动开")
+    p.add_argument("--silhouette-only", action="store_true",
+                   help="只补线不重转：images 依次给 [已有SVG, 原图]，"
+                        "在该 SVG 上补回人物外轮廓线（原地修改并留 .bak）")
     p.add_argument("--hd", type=float, default=None, metavar="2|3|4",
                    help="旧引擎高清化倍率（2/3/4；0 或省略=不超分）。在 QQ3D 模式下 --hd 0 也会关闭 AI 保真超分")
     p.add_argument("--hd-scale", type=float, default=2.0,
@@ -124,6 +136,24 @@ def _cli(argv: list[str]) -> int:
                    help="回退到分块多核并行（速度快 2-3 倍，但会出现瓦片拼接细线）")
     a = p.parse_args(argv)
 
+    # v9.6.0 独立补线模式：不重新描摹，直接在已有 SVG 上补人物外轮廓。
+    # 用法：程序 --cli --silhouette-only 已有的.svg 原图.png
+    if getattr(a, "silhouette_only", False):
+        import silhouette_edge as _se
+        if len(a.images) < 2:
+            print("补线模式需要两个参数：先给 SVG，再给原图。例：程序 --cli --silhouette-only a.svg b.png")
+            return 3
+        svg, src = a.images[0], a.images[1]
+        if not os.path.isfile(svg) or not os.path.isfile(src):
+            print("文件不存在:", svg, src)
+            return 3
+        r = _se.add_outline(svg, src, color="#9c7a66", width=2.0, backup=True)
+        if r.get("ok"):
+            print("补线完成: %s（%d 个点，原文件已备份 .bak）" % (svg, r["points"]))
+            return 0
+        print("补线失败:", r.get("reason", r))
+        return 3
+
     # 审计 B-19: 数值参数越界时显式警告并钳位，不再静默被 core 内部钳位而让用户无感知。
     def _clamp(attr, lo, hi, cast=float):
         v = getattr(a, attr, None)
@@ -166,7 +196,8 @@ def _cli(argv: list[str]) -> int:
         "--colors": "colors", "--profile": "profile", "--edge": "edge_smooth",
         "--grid": "grid_width", "--detail": "detail", "--smooth": "smooth",
         "--gap": "gap", "--band": "band", "--no-detail": "detail_layer",
-        "--no-opt": "optimize", "--no-polish": "polish", "--hd": "hd_scale",
+        "--no-opt": "optimize", "--no-polish": "polish", "--ultra-detail": "ultra_detail",
+        "--hd": "hd_scale",
         "--hd-scale": "hd_scale", "--hd-strength": "hd_strength",
         "--no-hd": "faithful_hd", "--self-line": "self_line", "--ai-line": "ai_line",
         "--print-mm": "print_mm", "--line-mm": "line_mm",

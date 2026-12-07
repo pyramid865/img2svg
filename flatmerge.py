@@ -38,7 +38,8 @@ FLAT_LEVELS = {
     "medium": (6.0, 70.0),    # 默认档：170 色 → 约 60~80 色
     "strong": (9.0, 110.0),   # 更平，色阶更少（细节会少一点）
 }
-FLAT_ABSORB_DE = 22.0      # 碎块并进邻居时允许的最大色差（OKLab ΔE×100）
+FLAT_ABSORB_DE = 22.0
+_TEX_LOCK_RATIO = 0.30   # v9.1.1: 纹理簇锁定阈值(簇内纹理像素占比>此值才锁)，0.08太宽导致一个色阶都合并不了      # 碎块并进邻居时允许的最大色差（OKLab ΔE×100）
 
 # v7.20.0 自动档位：程序自己选，用户不用管。
 # 判据只用一个稳健信号——「局部纹理强度」。实测四张样本的 9×9 局部标准差：
@@ -157,7 +158,7 @@ def merge_bands(idx: np.ndarray, pal: np.ndarray, de_lim: float,
         tex = np.bincount(idx.ravel()[protect.ravel()], minlength=k0).astype(np.float64)
         ratio = tex / np.maximum(tot, 1.0)
         # 该簇有 8% 以上像素落在细纹理里就锁住不合并
-        locked[:k0] = ratio > 0.08
+        locked[:k0] = ratio > _TEX_LOCK_RATIO
     for _ in range(max(1, int(rounds))):
         k = int(cur.max()) + 1
         pal = pal[:k] if len(pal) >= k else pal
@@ -338,11 +339,16 @@ def apply(idx: np.ndarray, pal: np.ndarray, level: str = "off",
                     eaten=0, merged=0, passes=0, min_area=0, changed=False)
 
     h, w = idx.shape
-    # v7.20.0 纹理保护：从原图算出必须保住的细网格（网袜/蕾丝/发丝），
-    # 合并色阶时跳过它们——否则平涂会把粉紫网袜线并进肤色，整条腿糊掉。
-    # v7.20.0 实测：纹理保护在网袜这类"渐变过渡细线"上无效（翻转法只能抓
-    # 硬边细网格），且多耗 0.5s；默认不启用，保留接口供后续引擎级重写用。
+    # 纹理保护：从原图算出必须保住的细纹理（网袜/蕾丝/发丝/衣服卷云纹），
+    # 合并色阶时跳过它们——否则平涂会把低对比细纹并进周围大色块、整片糊掉。
+    # v9.1.1（2026-12-07）：原来这里写死 protect=None（接口留着但没接），
+    # 导致 v9 平涂化时衣服卷云纹被 merge_bands 吞掉。现在给了 rgb 就自动算。
     protect = None
+    if rgb is not None:
+        try:
+            protect = texture_map(rgb)
+        except Exception:
+            protect = None
     cur, pal, merged = merge_bands(idx, pal, de_lim, weights, protect=protect)
 
     # 面积阈值按分辨率缩放（以短边 1200 为基准）

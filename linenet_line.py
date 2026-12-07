@@ -21,8 +21,17 @@ import sys
 import numpy as np
 
 MODEL_NAME = "linenet-v0.4.0.onnx"
+# v9.0.0 自研蒸馏学生模型：只导出 ch0（笔画概率，forward 已含 sigmoid），
+# 直接从 .pt 转成 ONNX，所以 exe 里只需 onnxruntime、不需要 torch。
+# 与竞品模型并存：学生线更全（补回嘴/下巴），但混了少量色彩边界，
+# 用更高阈值（0.30 vs 竞品 0.12）压掉；实测三方对照不比竞品差，故默认启用。
+STUDENT_MODEL_NAME = "student-line-v1.0.0.onnx"
+STUDENT_HIGH = 0.30          # 学生 ch0 的 Steger 阈值：压掉混进来的色彩边界噪声
+COMPETITOR_HIGH = 0.12       # 竞品模型原阈值，保留供回滚对照
+USE_STUDENT = os.environ.get("IMG2SVG_LINE_STUDENT", "1") != "0"  # 总开关；0=回滚竞品 ONNX
 _TILE, _STRIDE, _OV = 128, 96, 32
 _SESSION = None
+_STUDENT_SESSION = None
 
 # 底图/线层开关（core._apply_linenet 读取），保留旧实现便于回滚对比：
 #   USE_CENTERLINE —— 线层走骨架中线单条 path（旧实现描 1px 带的两侧轮廓）
@@ -41,9 +50,10 @@ except Exception:  # pragma: no cover
 
 
 def available() -> bool:
+    """竞品模型或学生模型任一存在即可用。"""
     if cv2 is None:
         return False
-    return os.path.exists(model_path())
+    return os.path.exists(model_path()) or os.path.exists(student_model_path())
 
 
 def model_path() -> str:
@@ -51,8 +61,29 @@ def model_path() -> str:
     return os.path.join(base, "models", MODEL_NAME)
 
 
+def student_model_path() -> str:
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, "models", STUDENT_MODEL_NAME)
+
+
+def student_available() -> bool:
+    return USE_STUDENT and os.path.exists(student_model_path())
+
+
+def active_high() -> float:
+    """给 core 用：当前引擎对应的 Steger 阈值。学生混了色彩边界，阈值更高。"""
+    return STUDENT_HIGH if student_available() else COMPETITOR_HIGH
+
+
 def _get_session():
-    global _SESSION
+    """学生优先；学生不可用（关闭/缺文件）时回退竞品 ONNX。"""
+    global _SESSION, _STUDENT_SESSION
+    if student_available():
+        if _STUDENT_SESSION is None:
+            import onnxruntime as ort
+            _STUDENT_SESSION = ort.InferenceSession(
+                student_model_path(), providers=["CPUExecutionProvider"])
+        return _STUDENT_SESSION
     if _SESSION is None:
         import onnxruntime as ort
         _SESSION = ort.InferenceSession(model_path(),
@@ -81,6 +112,7 @@ def heatmap(rgb: np.ndarray, progress=None) -> np.ndarray:
                ((0, ph), (0, pw), (0, 0)), mode="reflect")
     H, W = x.shape[:2]
     sess = _get_session()
+    is_student = student_available()
     acc = np.zeros((H, W), np.float32)
     wgt = np.zeros((H, W), np.float32)
     fw = _feather()
@@ -91,8 +123,10 @@ def heatmap(rgb: np.ndarray, progress=None) -> np.ndarray:
         for x0 in xs:
             p = np.ascontiguousarray(
                 x[y:y + _TILE, x0:x0 + _TILE].transpose(2, 0, 1)[None])
-            logit = sess.run(None, {"input": p})[0][0, 0]
-            prob = 1.0 / (1.0 + np.exp(-logit))
+            out = sess.run(None, {"input": p})[0][0, 0]
+            # 学生 forward 末尾已带 sigmoid，输出即 0~1 概率，再套一层会压成灰；
+            # 竞品 ONNX 输出的是 logit，必须过 sigmoid。两者只差这一行。
+            prob = out if is_student else 1.0 / (1.0 + np.exp(-out))
             acc[y:y + _TILE, x0:x0 + _TILE] += prob * fw
             wgt[y:y + _TILE, x0:x0 + _TILE] += fw
             done += 1
@@ -189,8 +223,10 @@ def steger_lines(heat: np.ndarray, sigma: float = 1.0,
 
 
 def line_mask(rgb: np.ndarray, progress=None, sigma: float = 1.0,
-              high: float = 0.12) -> np.ndarray:
-    """原图 RGB → bool 线稿 mask。"""
+              high: float | None = None) -> np.ndarray:
+    """原图 RGB → bool 线稿 mask。high=None 时按当前引擎取阈值。"""
+    if high is None:
+        high = active_high()
     return steger_lines(heatmap(rgb, progress=progress), sigma=sigma, high=high)
 
 

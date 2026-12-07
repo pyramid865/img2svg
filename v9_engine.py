@@ -46,6 +46,9 @@ import vtracer
 #   大块平涂更明显。v9.2 起定 8（满档）：6 档时眼睛的紫→深紫→黑会并成一层，
 #   放大看就是"一团紫"，没有眼白和瞳孔。
 DEFAULT_COLOR_PRECISION = 8
+# v8.8.0 实测：碎点 2/3/4 在立绘眼睛上肉眼几乎无差，但 P5 复杂图上
+# 碎点 2 会让路径从 28779 暴涨到 44506（+55%）而画质没有可见提升。
+# 所以保留 4，真正的画质瓶颈是下面的双边滤波强度，不是碎点阈值。
 FILTER_SPECKLE = 4        # 多小的碎点直接丢。调大→画面干净但丢细发丝；调小→细节多但可能脏
 LAYER_DIFFERENCE = 4      # 相邻层色差阈值。调大→分层少更整；调小→层次多但可能碎。
                           # v9.2 从 12 降到 4：12 会把虹膜/瞳孔/高光的层次并掉。
@@ -60,19 +63,44 @@ PATH_PRECISION = 2        # 坐标小数位。调大→体积大但更精确；�
 #   双边滤波是"保边"的，人物轮廓不会被推开。
 # d：每个像素参考多远。调大→更平滑也更慢；调小→省时间但压不平。定 9。
 # sigma_color：多大的色差算"同一个颜色"。这是最关键的一个：
-#   调大→背景越干净，但腮红会被当成同一个肤色抹掉；调小→腮红保住但灰点回来。定 45。
+#   调大→背景越干净，但半透明渐变的灰白碎块会被抹出新的灰块、眼睛层次被吃；
+#   调小→细节保住但灰点回来。
+#   v8.8.0 从 45 降到 25：45 会把立绘眉毛上方压成一团灰块、眼部红虹膜变空，
+#   肉眼对比 25 明显更干净且五官完整（对比图 param_exp2/对比2_眼睛.png）。
 # sigma_space：空间范围，和 d 配套。定 9。
 PRE_SMOOTH_D = 9
-PRE_SMOOTH_SIGMA_COLOR = 45.0
+PRE_SMOOTH_SIGMA_COLOR = 25.0
 PRE_SMOOTH_SIGMA_SPACE = 9.0
+
+
+def load_bgr_whitebg(src):
+    """读图并统一合成白底：透明 PNG 的透明像素本身 RGB 常是 (0,0,0)，
+    cv2.IMREAD_COLOR 直接丢 alpha 会把整片透明区描成黑底（用户 2026-12-06 实测）。
+    这里按 alpha 合成到白底再返回 BGR，不透明图行为完全不变。
+    """
+    import cv2
+    import numpy as np
+    rgba = cv2.imdecode(np.fromfile(str(src), np.uint8), cv2.IMREAD_UNCHANGED)
+    if rgba is None:
+        return None
+    if rgba.ndim == 2:
+        return cv2.cvtColor(rgba, cv2.COLOR_GRAY2BGR)
+    if rgba.shape[2] == 3:
+        return rgba
+    b, g, r, a = cv2.split(rgba)
+    af = a.astype(np.float32) / 255.0
+    # out = fg*alpha + white*(1-alpha)
+    out_b = (b.astype(np.float32) * af + 255.0 * (1.0 - af)).clip(0, 255).astype(np.uint8)
+    out_g = (g.astype(np.float32) * af + 255.0 * (1.0 - af)).clip(0, 255).astype(np.uint8)
+    out_r = (r.astype(np.float32) * af + 255.0 * (1.0 - af)).clip(0, 255).astype(np.uint8)
+    return cv2.merge((out_b, out_g, out_r))
 
 
 def pre_smooth(src, dst_png):
     """双边保边平滑，返回临时 png 路径。失败时返回原图路径。"""
     try:
         import cv2
-        import numpy as np
-        bgr = cv2.imdecode(np.fromfile(str(src), np.uint8), cv2.IMREAD_COLOR)
+        bgr = load_bgr_whitebg(src)
         if bgr is None:
             return str(src)
         sm = cv2.bilateralFilter(bgr, PRE_SMOOTH_D, PRE_SMOOTH_SIGMA_COLOR,
@@ -84,7 +112,8 @@ def pre_smooth(src, dst_png):
 
 
 def trace(src, dst, progress=None, color_precision=DEFAULT_COLOR_PRECISION,
-          colors=None, chroma_boost=0.2, presmooth=True, smooth=False):
+          colors=None, chroma_boost=0.2, presmooth=True, smooth=False,
+          ultra_detail=False):
     """直接对原图描摹，输出分层纯色块 SVG。返回统计 dict。
 
     colors：可选，把结果的颜色合并到这么多色（打印叠色用）。None=保持全色（画质最好）。
@@ -94,6 +123,12 @@ def trace(src, dst, progress=None, color_precision=DEFAULT_COLOR_PRECISION,
       还给每个色块加一圈同色描边，相邻描边叠起来＝下巴/脸颊出现多道粗线（用户实测
       2026-12-03 指出"线条这么粗、下巴好几个线"）。实测关掉后是干净细单线、近白缝
       占比仍为 0（降色本身已把缝填上），所以不再做这道破坏性平滑。需要时可手动开。
+    ultra_detail：v8.9.0 新增「超细节档」。开=描摹时几乎不丢小色块（filter_speckle=1，
+      v9.2.0 从 0 改为 1），衣服上的云纹暗花、浅色细条纹这些低对比细线才能保住。
+      v9.2.0 实测修正：原值 0 在带噪点的真实原图上会把噪点全切成碎块（34 万路径、
+      满屏碎斑），改成 1 后只丢孤立 1px 噪点、连贯纹理线全保留（路径降到 1.7 万，
+      纹理梯度仅 0.80→0.77）。代价是路径数和文件仍比普通档大。默认关。
+      这是画质优先取舍：用户明确「先保画质、色数以后再说」（2026-11-30）。
     """
     t0 = time.time()
 
@@ -104,14 +139,35 @@ def trace(src, dst, progress=None, color_precision=DEFAULT_COLOR_PRECISION,
     step("直接高保真描摹原图（不做合并分色，五官细节全保留）…")
     in_path = str(src)
     tmp_png = None
+    # v8.9.0 超细节档：双边平滑会把低对比细线抹平，这一档必须关掉平滑
+    # （实测碎点0+不平滑才能完整保住衣服云纹/细条纹）。
+    if ultra_detail:
+        presmooth = False
     if presmooth:
         tmp_png = str(Path(dst).with_suffix("")) + ".presmooth.png"
         in_path = pre_smooth(src, tmp_png)
         step("已做保边平滑（压掉背景渐变噪点）")
+    else:
+        # v8.8.0：即使关平滑，也要先把透明 PNG 合成白底再描，否则黑底。
+        try:
+            bgr = load_bgr_whitebg(src)
+            if bgr is not None:
+                import cv2
+                tmp_png = str(Path(dst).with_suffix("")) + ".whitebg.png"
+                cv2.imencode(".png", bgr)[1].tofile(tmp_png)
+                in_path = tmp_png
+        except Exception:
+            pass
     vtracer.convert_image_to_svg_py(
         in_path, str(dst),
         colormode="color", mode="spline",
-        filter_speckle=FILTER_SPECKLE,
+        # v9.2.0：超细节档 filter_speckle 从 0 改为 1。
+        # 实测（2026-12-07，带压缩噪点的仿真原图）：0 会把每个 1px 噪点都切成
+        # 独立色块 → 34 万条路径、满屏白碎斑，正是用户说的"糊"。改成 1 后
+        # 丢掉孤立单点噪点，但连贯的纹理线（衣服褶皱/发丝）面积远大于 1px
+        # 仍完整保留：路径 34万→1.7万，衣纹梯度 0.80→0.77（几乎不掉），
+        # 视觉上碎斑清空、纹理不变。普通档仍用 FILTER_SPECKLE(4) 不动。
+        filter_speckle=1 if ultra_detail else FILTER_SPECKLE,
         color_precision=color_precision,
         layer_difference=LAYER_DIFFERENCE,
         corner_threshold=CORNER_THRESHOLD,
@@ -186,13 +242,17 @@ def main():
     ap.add_argument("--chroma-boost", type=float, default=0.2,
                     help="降色时的明度权重，默认0.2；调小更保肤色色相")
     ap.add_argument("--no-presmooth", action="store_true", help="关掉描摹前的保边平滑")
+    ap.add_argument("--ultra-detail", action="store_true",
+                    help="超细节档：保住衣服云纹/浅色细条纹等所有细节；"
+                         "代价是路径数和文件大很多（约 12 万条/9MB）。默认关")
     ap.add_argument("--smooth", action="store_true",
                     help="开启描摹后的边界平滑（v8.4 起默认关：它会拆曲线+加描边，"
                          "实测让线条变粗、下巴出现多道线；仅特殊需要时开）")
     a = ap.parse_args()
     r = trace(a.src, a.dst, color_precision=a.color_precision,
               colors=a.colors, chroma_boost=a.chroma_boost,
-              presmooth=not a.no_presmooth, smooth=a.smooth)
+              presmooth=not a.no_presmooth, smooth=a.smooth,
+              ultra_detail=a.ultra_detail)
     print("%s → %s" % (a.src, a.dst))
     print("色阶档=%d 色数=%d 路径=%d 圆弧=%d 大小=%.2fMB 耗时=%.1fs"
           % (r["color_precision"], r["colors"], r["paths"], r["arcs"],

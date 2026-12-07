@@ -12,8 +12,14 @@
 | [resvg](https://github.com/RazrFalcon/resvg)（`resvg_py.pyd`） | v7.6.1 起：渲染 SVG 做色板重映射（双超分融合） | MIT | 是 |
 | numpy / Pillow / OpenCV / scipy / scikit-image / onnxruntime | 通用数值与图像库 | 各自 BSD / Apache-2.0 / MIT 等宽松许可 | 是 |
 
-> **v7.5.6 起，运行时只依赖上表组件**，不加载任何外部检测 / 线条模型权重；
-> 所有线条层能力均由本项目自研 `line_layer.py`（形态学黑帽 + ridge + 迟滞）实现。
+> **v7.5.6 起，运行时不再加载第三方检测 / 线条模型权重**；
+> 默认线条层由本项目自研 `line_layer.py`（形态学黑帽 + ridge + 迟滞）实现。
+>
+> **v7.17.6 起新增 `linenet-v0.4.0.onnx`（自研轻量 U-Net，46.7 万参数，仅 CPU），
+> v9.0.0 起新增 `student-line-v1.0.0.onnx` + `.data`（本项目自主训练的知识蒸馏学生模型，
+> 24.3 万参数，老师为 MIT 授权的 Lumina-IMTVec v1.1.0 `line_net`，训练/导出细节见
+> `交付/知识蒸馏训练包-v1.0.0/AI交接文档-知识蒸馏-v1.0.0.md`）。两者均为项目自有资产，
+> 无外部模型授权限制；可用环境变量 `IMG2SVG_LINE_STUDENT=0` 回退到 `linenet-v0.4.0`。
 
 > **v7.7.0 起 `potrace.exe` 不再随 exe 分发**：potrace 为 GPL-2.0（商用需另购许可），
 > 按用户「无限制许可优先」的要求已从发布 spec 的 binaries 移除；实测 v7.7.0 exe 内
